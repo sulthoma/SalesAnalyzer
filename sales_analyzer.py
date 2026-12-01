@@ -1,5 +1,5 @@
 import csv
-
+import sys
 
 def read_products(filename):
     """Read and validate product rows from a CSV file."""
@@ -232,7 +232,9 @@ def export_product_ranking_to_csv(report, filename):
         writer.writerows(report["product_ranking"])
 
 if __name__ == "__main__":
-    products = read_products("products.csv")
+    filename = sys.argv[1] if len(sys.argv) > 1 else "products.csv"
+
+    products = read_products(filename)
     report = generate_sales_report(products)
     print_sales_report(report)
 
