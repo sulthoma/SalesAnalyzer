@@ -3,6 +3,7 @@ import tempfile
 import os
 import csv
 import sales_analyzer
+from unittest.mock import patch
 
 from sales_analyzer import (
     calculate_total_revenue,
@@ -71,6 +72,17 @@ class TestSalesAnalyzer(unittest.TestCase):
         ]
 
         self.assertEqual(rows, expected_rows)
+
+    def test_read_products_missing_file(self):
+        missing_filename = "file_that_does_not_exist.csv"
+
+        with patch("builtins.print") as mock_print:
+            products = read_products(missing_filename)
+
+        self.assertEqual(products, [])
+        mock_print.assert_called_once_with(
+            f"CSV file not found: {missing_filename}"
+        )
 
 if __name__ == "__main__":
     unittest.main()
