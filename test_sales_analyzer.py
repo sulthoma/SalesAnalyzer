@@ -118,6 +118,25 @@ class TestSalesAnalyzer(unittest.TestCase):
         self.assertIn("Laptop", content)
         self.assertIn("Mouse", content)
 
+    def test_main_exports_report_when_output_filename_is_given(self):
+        report = {"test": "report"}
+
+        with patch.object(
+            sales_analyzer, "read_products", return_value=self.products
+        ), patch.object(
+            sales_analyzer, "generate_sales_report", return_value=report
+        ), patch.object(
+            sales_analyzer, "print_sales_report"
+        ), patch.object(
+            sales_analyzer, "export_sales_report"
+        ) as mock_export, patch(
+            "sys.argv",
+            ["sales_analyzer.py", "products.csv", "report.txt"]
+        ):
+            sales_analyzer.main()
+
+        mock_export.assert_called_once_with(report, "report.txt")
+
 
 if __name__ == "__main__":
     unittest.main()
