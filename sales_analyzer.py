@@ -264,12 +264,20 @@ def export_product_ranking_to_csv(report, filename):
         writer.writerow(["rank", "product", "revenue"])
         writer.writerows(report["product_ranking"])
 
-if __name__ == "__main__":
+def main():
     filename = sys.argv[1] if len(sys.argv) > 1 else "products.csv"
+    output_filename = sys.argv[2] if len(sys.argv) > 2 else None
 
     products = read_products(filename)
     report = generate_sales_report(products)
     print_sales_report(report)
+
+    if output_filename:
+        export_sales_report(report, output_filename)
+
+
+if __name__ == "__main__":
+    main()
 
 # Project update: Practising Git version control
 # Feature branch: Working on report export
