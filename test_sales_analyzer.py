@@ -137,6 +137,26 @@ class TestSalesAnalyzer(unittest.TestCase):
 
         mock_export.assert_called_once_with(report, "report.txt")
 
+    def test_main_exports_ranking_when_ranking_filename_is_given(self):
+        report = {"test": "report"}
+
+        with patch.object(
+            sales_analyzer, "read_products", return_value=self.products
+        ), patch.object(
+            sales_analyzer, "generate_sales_report", return_value=report
+        ), patch.object(
+            sales_analyzer, "print_sales_report"
+        ), patch.object(
+            sales_analyzer, "export_sales_report"
+        ), patch.object(
+            sales_analyzer, "export_product_ranking_to_csv"
+        ) as mock_export, patch(
+            "sys.argv",
+            ["sales_analyzer.py", "products.csv", "report.txt", "ranking.csv"]
+        ):
+            sales_analyzer.main()
+
+        mock_export.assert_called_once_with(report, "ranking.csv")
 
 if __name__ == "__main__":
     unittest.main()
