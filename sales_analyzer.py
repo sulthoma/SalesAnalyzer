@@ -267,6 +267,7 @@ def export_product_ranking_to_csv(report, filename):
 def main():
     filename = sys.argv[1] if len(sys.argv) > 1 else "products.csv"
     output_filename = sys.argv[2] if len(sys.argv) > 2 else None
+    ranking_filename = sys.argv[3] if len(sys.argv) > 3 else None
 
     products = read_products(filename)
     report = generate_sales_report(products)
@@ -275,10 +276,9 @@ def main():
     if output_filename:
         export_sales_report(report, output_filename)
 
+    if ranking_filename:
+        export_product_ranking_to_csv(report, ranking_filename)
+
 
 if __name__ == "__main__":
     main()
-
-# Project update: Practising Git version control
-# Feature branch: Working on report export
-# Feature branch: Sales summary report
