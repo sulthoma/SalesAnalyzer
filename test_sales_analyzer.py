@@ -84,5 +84,40 @@ class TestSalesAnalyzer(unittest.TestCase):
             f"CSV file not found: {missing_filename}"
         )
 
+    def test_format_sales_report(self):
+        report = generate_sales_report(self.products)
+
+        result = sales_analyzer.format_sales_report(report)
+
+        self.assertIn("Total Revenue: ₹ 350", result)
+        self.assertIn("Average Revenue: ₹ 175.0", result)
+        self.assertIn("Total products: 2", result)
+        self.assertIn("Laptop", result)
+        self.assertIn("Mouse", result)
+
+    def test_export_sales_report_to_text_file(self):
+        report = generate_sales_report(self.products)
+
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            suffix=".txt",
+            delete=False
+        ) as file:
+            self.temp_filename = file.name
+
+        sales_analyzer.export_sales_report(
+            report,
+            self.temp_filename
+        )
+
+        with open(self.temp_filename, "r", encoding="utf-8") as file:
+            content = file.read()
+
+        self.assertIn("Total Revenue: ₹ 350", content)
+        self.assertIn("Average Revenue: ₹ 175.0", content)
+        self.assertIn("Laptop", content)
+        self.assertIn("Mouse", content)
+
+
 if __name__ == "__main__":
     unittest.main()

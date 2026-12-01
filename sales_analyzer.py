@@ -195,34 +195,67 @@ def generate_sales_report(products):
     }
 
 
-def print_sales_report(report):
-    print("================ SALES REPORT ================")
-    print("Total Revenue: ₹", report["total_revenue"])
+def format_sales_report(report):
+    lines = [
+        "================ SALES REPORT ================",
+        f"Total Revenue: ₹ {report['total_revenue']}"
+    ]
+
     average_revenue = report["average_revenue"]
     if average_revenue is None:
-        print("Average Revenue: N/A")
+        lines.append("Average Revenue: N/A")
     else:
-        print("Average Revenue: ₹", round(average_revenue, 2))
-    print("Total products:", report["total_products"])
+        lines.append(f"Average Revenue: ₹ {round(average_revenue, 2)}")
+
+    lines.append(f"Total products: {report['total_products']}")
+
     best_product = report["best_selling_product"]
     if best_product["product name"] is None:
-        print("Best selling product: N/A")
+        lines.append("Best selling product: N/A")
     else:
-        print("Best selling product:", best_product["product name"])
-        print("Highest revenue: ₹", best_product["Highest revenue"])
+        lines.append(f"Best selling product: {best_product['product name']}")
+        lines.append(f"Highest revenue: ₹ {best_product['Highest revenue']}")
+
     best_quantity = report["best_selling_by_quantity"]
     if best_quantity["product"] is None:
-        print("Best selling quantity: N/A")
+        lines.append("Best selling quantity: N/A")
     else:
-        print("Best selling quantity by product:", best_quantity["product"])
-        print("Best selling quantity:", best_quantity["quantity"])
-    print("\n============= PRODUCT RANKING ===============")
+        lines.append(f"Best selling quantity by product: {best_quantity['product']}")
+        lines.append(f"Best selling quantity: {best_quantity['quantity']}")
+
+    lines.append("")
+    lines.append("============= PRODUCT RANKING ===============")
+
     if not report["product_ranking"]:
-        print("No products to rank.")
+        lines.append("No products to rank.")
     else:
         for rank, product, revenue in report["product_ranking"]:
-            print(f"{rank}. {product} - ₹{revenue}")
-    print("==============================================")
+            lines.append(f"{rank}. {product} - ₹{revenue}")
+
+    lines.append("==============================================")
+
+    return "\n".join(lines)
+
+
+def print_sales_report(report):
+    print(format_sales_report(report))
+
+
+def export_sales_report(report, filename):
+    report_text = format_sales_report(report)
+
+    with open(filename, "w", encoding="utf-8") as file:
+        file.write(report_text)
+
+
+
+
+
+
+
+
+
+
 
 def export_product_ranking_to_csv(report, filename):
     with open(filename, mode="w", newline="") as file:
