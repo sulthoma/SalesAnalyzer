@@ -36,7 +36,7 @@ def read_products(filename):
                 row["price"] = price
                 products.append(row)
     except FileNotFoundError:
-        print("CSV file not found.")
+        print(f"CSV file not found: {filename}")
     return products
 
 
