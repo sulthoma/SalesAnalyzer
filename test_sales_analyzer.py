@@ -1,9 +1,11 @@
 import unittest
+from datetime import datetime
 import tempfile
 import os
 import csv
 import sales_analyzer
 from unittest.mock import patch
+from pathlib import Path
 
 from sales_analyzer import (
     calculate_total_revenue,
@@ -157,6 +159,170 @@ class TestSalesAnalyzer(unittest.TestCase):
             sales_analyzer.main()
 
         mock_export.assert_called_once_with(report, "ranking.csv")
+
+
+    def test_read_sales_valid_data(self):
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            newline="",
+            delete=False,
+            suffix=".csv"
+        ) as file:
+            writer = csv.writer(file)
+            writer.writerow(["date", "product", "quantity", "price"])
+            writer.writerow(["2026-12-01", "Laptop", "2", "100000"])
+            filename = file.name
+
+        try:
+            result = sales_analyzer.read_sales(filename)
+
+            self.assertEqual(len(result), 1)
+            self.assertEqual(result[0]["product"], "Laptop")
+            self.assertEqual(result[0]["quantity"], 2)
+            self.assertEqual(result[0]["price"], 100000)
+            self.assertEqual(result[0]["date"].isoformat(), "2026-12-01")
+        finally:
+            os.remove(filename)
+
+
+
+    def test_read_sales_rejects_zero_quantity(self):
+        with tempfile.NamedTemporaryFile(
+            mode="w", newline="", delete=False, suffix=".csv"
+        ) as file:
+            writer = csv.writer(file)
+            writer.writerow(["date", "product", "quantity", "price"])
+            writer.writerow(["2026-12-01", "Laptop", "0", "100000"])
+            filename = file.name
+
+        try:
+            result = sales_analyzer.read_sales(filename)
+            self.assertEqual(result, [])
+        finally:
+            os.remove(filename)
+
+
+
+    def test_read_sales_skips_invalid_rows(self):
+        with tempfile.NamedTemporaryFile(
+            mode="w", newline="", delete=False, suffix=".csv"
+        ) as file:
+            writer = csv.writer(file)
+            writer.writerow(["date", "product", "quantity", "price"])
+            writer.writerow(["2026-12-01", "Laptop", "2", "100000"])
+            writer.writerow(["2026-13-40", "Phone", "1", "50000"])
+            writer.writerow(["2026-12-01", "", "1", "500"])
+            writer.writerow(["2026-12-01", "Mouse", "", "500"])
+            writer.writerow(["2026-12-01", "Keyboard", "2", "abc"])
+            writer.writerow(["2026-12-01", "Tablet", "-1", "1000"])
+            writer.writerow(["2026-12-01", "Freebie", "1", "0"])
+            filename = file.name
+
+        try:
+            result = sales_analyzer.read_sales(filename)
+
+            self.assertEqual(len(result), 2)
+            self.assertEqual(
+                [sale["product"] for sale in result],
+                ["Laptop", "Freebie"]
+            )
+            self.assertEqual(result[1]["price"], 0)
+        finally:
+            os.remove(filename)
+
+
+
+    def test_calculate_daily_revenue(self):
+        sales = [
+            {"date": datetime(2026, 12, 1).date(),
+             "product": "Laptop", "quantity": 2, "price": 100000},
+            {"date": datetime(2026, 12, 1).date(),
+             "product": "Mouse", "quantity": 3, "price": 500},
+            {"date": datetime(2026, 12, 2).date(),
+             "product": "Keyboard", "quantity": 2, "price": 1500}
+        ]
+
+        result = sales_analyzer.calculate_daily_revenue(sales)
+
+        self.assertEqual(result[datetime(2026, 12, 1).date()], 201500)
+        self.assertEqual(result[datetime(2026, 12, 2).date()], 3000)
+
+    def test_find_best_sales_day_empty_data(self):
+        result = sales_analyzer.find_best_sales_day({})
+        self.assertIsNone(result)
+
+    def test_find_best_sales_day(self):
+        daily_revenue = {
+            datetime(2026, 12, 1).date(): 201500,
+            datetime(2026, 12, 2).date(): 3000,
+            datetime(2026, 12, 3).date(): 100000
+        }
+
+        result = sales_analyzer.find_best_sales_day(daily_revenue)
+
+        self.assertEqual(result, datetime(2026, 12, 1).date())
+
+    def test_export_daily_summary(self):
+        daily_revenue = {
+            datetime(2026, 12, 3).date(): 100000,
+            datetime(2026, 12, 1).date(): 201500,
+            datetime(2026, 12, 2).date(): 3000
+        }
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            filename = os.path.join(temp_dir, "daily_summary.csv")
+
+            sales_analyzer.export_daily_summary(daily_revenue, filename)
+
+            with open(filename, "r", newline="") as file:
+                reader = csv.DictReader(file)
+                rows = list(reader)
+
+        self.assertEqual(reader.fieldnames, ["date", "revenue"])
+        self.assertEqual(
+            rows,
+            [
+                {"date": "2026-12-01", "revenue": "201500"},
+                {"date": "2026-12-02", "revenue": "3000"},
+                {"date": "2026-12-03", "revenue": "100000"}
+            ]
+        )
+
+    def test_main_with_daily_analysis(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            products_file = os.path.join(temp_dir, "products.csv")
+            sales_file = os.path.join(temp_dir, "sales.csv")
+            summary_file = os.path.join(temp_dir, "daily_summary.csv")
+
+            with open(products_file, "w") as file:
+                file.write("product,quantity,price\nLaptop,2,100000\n")
+
+            with open(sales_file, "w") as file:
+                file.write(
+                    "date,product,quantity,price\n"
+                    "2026-12-01,Laptop,2,100000\n"
+                    "2026-12-02,Mouse,3,500\n"
+                )
+
+            with patch("sys.argv", [
+                "sales_analyzer.py",
+                products_file,
+                "--daily",
+                sales_file,
+                summary_file
+            ]):
+                sales_analyzer.main()
+
+            with open(summary_file, "r", newline="") as file:
+                rows = list(csv.DictReader(file))
+
+            self.assertEqual(
+                rows,
+                [
+                    {"date": "2026-12-01", "revenue": "200000"},
+                    {"date": "2026-12-02", "revenue": "1500"}
+                ]
+            )
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,88 @@
 import csv
 import sys
+from datetime import datetime
+import argparse
+
+
+def read_sales(filename):
+    """Read and validate dated sales transactions from a CSV file."""
+    sales = []
+    required_columns = ["date", "product", "quantity", "price"]
+
+    try:
+        with open(filename, "r", newline="") as file:
+            reader = csv.DictReader(file)
+
+            if reader.fieldnames is None:
+                print("CSV file is empty or missing headers.")
+                return []
+
+            for column in required_columns:
+                if column not in reader.fieldnames:
+                    print(f"Missing column: {column}")
+                    return []
+
+            for row in reader:
+                try:
+                    sale_date = datetime.strptime(
+                        row["date"].strip(), "%Y-%m-%d"
+                    ).date()
+                    product = row["product"].strip()
+                    quantity = int(row["quantity"])
+                    price = int(row["price"])
+                except (ValueError, AttributeError):
+                    print("Invalid sales data. Skipping row.")
+                    continue
+
+                if not product:
+                    print("Product name is missing. Skipping row.")
+                    continue
+
+                if quantity <= 0 or price < 0:
+                    print("Quantity and price cannot be negative. Skipping row.")
+                    continue
+
+                sales.append({
+                    "date": sale_date,
+                    "product": product,
+                    "quantity": quantity,
+                    "price": price
+                })
+
+    except FileNotFoundError:
+        print(f"CSV file not found: {filename}")
+
+    return sales
+
+
+def calculate_daily_revenue(sales):
+    """Calculate total revenue for each sales date."""
+    daily_revenue = {}
+
+    for sale in sales:
+        date = sale["date"]
+        revenue = sale["quantity"] * sale["price"]
+
+        daily_revenue[date] = daily_revenue.get(date, 0) + revenue
+
+    return daily_revenue
+
+def find_best_sales_day(daily_revenue):
+    """Return the date with the highest total revenue."""
+    if not daily_revenue:
+        return None
+
+    return max(daily_revenue, key=daily_revenue.get)
+
+def export_daily_summary(daily_revenue, filename):
+    """Export daily revenue to a CSV file sorted by date."""
+    with open(filename, "w", newline="") as file:
+        writer = csv.writer(file)
+
+        writer.writerow(["date", "revenue"])
+
+        for date in sorted(daily_revenue):
+            writer.writerow([date, daily_revenue[date]])
 
 def read_products(filename):
     """Read and validate product rows from a CSV file."""
@@ -265,20 +348,45 @@ def export_product_ranking_to_csv(report, filename):
         writer.writerows(report["product_ranking"])
 
 def main():
-    filename = sys.argv[1] if len(sys.argv) > 1 else "products.csv"
-    output_filename = sys.argv[2] if len(sys.argv) > 2 else None
-    ranking_filename = sys.argv[3] if len(sys.argv) > 3 else None
+    parser = argparse.ArgumentParser(description="Sales Analyzer")
 
-    products = read_products(filename)
+    parser.add_argument("filename", nargs="?", default="products.csv")
+    parser.add_argument("output_filename", nargs="?")
+    parser.add_argument("ranking_filename", nargs="?")
+
+    parser.add_argument(
+        "--daily",
+        nargs=2,
+        metavar=("SALES_FILE", "SUMMARY_FILE"),
+        help="Analyze daily sales and export the summary"
+    )
+
+    args = parser.parse_args()
+
+    products = read_products(args.filename)
     report = generate_sales_report(products)
     print_sales_report(report)
 
-    if output_filename:
-        export_sales_report(report, output_filename)
+    if args.output_filename:
+        export_sales_report(report, args.output_filename)
 
-    if ranking_filename:
-        export_product_ranking_to_csv(report, ranking_filename)
+    if args.ranking_filename:
+        export_product_ranking_to_csv(report, args.ranking_filename)
 
+    if args.daily:
+        sales = read_sales(args.daily[0])
+        daily_revenue = calculate_daily_revenue(sales)
+        best_day = find_best_sales_day(daily_revenue)
+
+        export_daily_summary(daily_revenue, args.daily[1])
+
+        if best_day is None:
+            print("No valid daily sales data available.")
+        else:
+            print(
+                f"Best sales day: {best_day} "
+                f"- Revenue: ₹{daily_revenue[best_day]}"
+            )
 
 if __name__ == "__main__":
     main()

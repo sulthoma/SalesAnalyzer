@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .env
 venv/
+# Generated reports
+report.txt
+ranking.csv
+daily_sales_summary.csv
+sales.txt
