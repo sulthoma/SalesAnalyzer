@@ -212,25 +212,37 @@ def calculate_total_revenue(products):
 
 
 def find_best_selling_product(products):
-    high_revenue = 0
-    best_product = None
-    for row in products:
-        revenue = row["quantity"] * row["price"]
-        if revenue > high_revenue:
-            high_revenue = revenue
-            best_product = row["product"]
-    return {"product name": best_product, "Highest revenue": high_revenue}
+    aggregated_products = aggregate_product_sales(products)
+
+    if not aggregated_products:
+        return {"product name": None, "Highest revenue": 0}
+
+    best_product = max(
+        aggregated_products,
+        key=lambda row: row["revenue"]
+    )
+
+    return {
+        "product name": best_product["product"],
+        "Highest revenue": best_product["revenue"]
+    }
 
 
 def find_best_selling_by_quantity(products):
-    high_quantity = 0
-    high_product = None
-    for row in products:
-        quantity = row["quantity"]
-        if quantity > high_quantity:
-            high_quantity = quantity
-            high_product = row["product"]
-    return {"product": high_product, "quantity": high_quantity}
+    aggregated_products = aggregate_product_sales(products)
+
+    if not aggregated_products:
+        return {"product": None, "quantity": 0}
+
+    best_product = max(
+        aggregated_products,
+        key=lambda row: row["quantity"]
+    )
+
+    return {
+        "product": best_product["product"],
+        "quantity": best_product["quantity"]
+    }
 
 
 def calculate_average_revenue(products):
@@ -274,21 +286,51 @@ def single_loop_calc(products):
 
 
 def sort_products_by_revenue(products):
+    aggregated_products = aggregate_product_sales(products)
+
     sales = []
-    for row in products:
-        revenue = row["quantity"] * row["price"]
-        sales.append((row["product"], revenue))
+    for row in aggregated_products:
+        sales.append((row["product"], row["revenue"]))
+
     return sorted(sales, key=lambda item: item[1], reverse=True)
 
+def aggregate_product_sales(products):
+    product_summary = {}
+
+    for row in products:
+        product = row["product"]
+        quantity = row["quantity"]
+        revenue = quantity * row["price"]
+
+        if product not in product_summary:
+            product_summary[product] = {
+                "product": product,
+                "quantity": 0,
+                "revenue": 0
+            }
+
+        product_summary[product]["quantity"] += quantity
+        product_summary[product]["revenue"] += revenue
+
+    return list(product_summary.values())
 
 def find_top_2_products(products):
     return sort_products_by_revenue(products)[:2]
 
 
 def find_top_2_products_by_quantity(products):
-    """Return the names of the two products with the highest quantities."""
-    sorted_products = sorted(products, key=lambda row: row["quantity"], reverse=True)
-    return [row["product"] for row in sorted_products[:2]]
+    aggregated_products = aggregate_product_sales(products)
+
+    sorted_products = sorted(
+        aggregated_products,
+        key=lambda row: row["quantity"],
+        reverse=True
+    )
+
+    return [
+        row["product"]
+        for row in sorted_products[:2]
+    ]
 
 
 def find_top_3_products(products):
@@ -317,7 +359,7 @@ def generate_sales_report(products):
         "best_selling_product": find_best_selling_product(products),
         "best_selling_by_quantity": find_best_selling_by_quantity(products),
         "average_revenue": calculate_average_revenue(products),
-        "total_products": len(products),
+        "total_products": len(aggregate_product_sales(products)),
         "product_ranking": rank_products(products)
     }
 

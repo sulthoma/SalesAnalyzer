@@ -75,6 +75,48 @@ class TestSalesAnalyzer(unittest.TestCase):
 
         self.assertEqual(rows, expected_rows)
 
+
+    def test_export_product_ranking_aggregates_repeated_products(self):
+        products = [
+            {"product": "Laptop", "quantity": 2, "price": 100},
+            {"product": "Mouse", "quantity": 5, "price": 10},
+            {"product": "Laptop", "quantity": 1, "price": 100},
+            {"product": "Mouse", "quantity": 3, "price": 10}
+        ]
+
+        report = generate_sales_report(products)
+
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            suffix=".csv",
+            newline="",
+            delete=False
+        ) as file:
+            self.temp_filename = file.name
+
+        sales_analyzer.export_product_ranking_to_csv(
+            report,
+            self.temp_filename
+        )
+
+        with open(
+            self.temp_filename,
+            mode="r",
+            newline=""
+        ) as file:
+            rows = list(csv.reader(file))
+
+        expected_rows = [
+            ["rank", "product", "revenue"],
+            ["1", "Laptop", "300"],
+            ["2", "Mouse", "80"]
+        ]
+
+        self.assertEqual(rows, expected_rows)
+
+
+
+
     def test_read_products_missing_file(self):
         missing_filename = "file_that_does_not_exist.csv"
 
@@ -453,5 +495,125 @@ class TestSalesAnalyzer(unittest.TestCase):
             "2026-12": 50000
         }
     )
+
+
+    def test_aggregate_product_sales(self):
+        products = [
+        {"product": "Laptop", "quantity": 2, "price": 100000},
+        {"product": "Mouse", "quantity": 10, "price": 500},
+        {"product": "Laptop", "quantity": 1, "price": 100000},
+        {"product": "Mouse", "quantity": 5, "price": 500}
+    ]
+        result = sales_analyzer.aggregate_product_sales(products)
+
+        expected = [
+        {"product": "Laptop", "quantity": 3, "revenue": 300000},
+        {"product": "Mouse", "quantity": 15, "revenue": 7500}
+    ]
+
+        self.assertEqual(result, expected)
+
+    def test_aggregate_product_sales_empty(self):
+        self.assertEqual(
+            sales_analyzer.aggregate_product_sales([]),
+            []
+        )
+
+    def test_aggregate_product_sales_single_product(self):
+        products = [
+            {"product": "Laptop", "quantity": 2, "price": 100000}
+        ]
+
+        expected = [
+            {"product": "Laptop", "quantity": 2, "revenue": 200000}
+        ]
+
+        self.assertEqual(
+            sales_analyzer.aggregate_product_sales(products),
+            expected
+        )
+
+    def test_sort_products_by_revenue_aggregates_repeated_products(self):
+        products = [
+            {"product": "Laptop", "quantity": 1, "price": 100000},
+            {"product": "Mouse", "quantity": 10, "price": 500},
+            {"product": "Laptop", "quantity": 2, "price": 100000}
+        ]
+
+        expected = [
+            ("Laptop", 300000),
+            ("Mouse", 5000)
+        ]
+
+        self.assertEqual(
+            sales_analyzer.sort_products_by_revenue(products),
+            expected
+        )
+
+    def test_find_best_selling_product_aggregates_repeated_products(self):
+        products = [
+            {"product": "Laptop", "quantity": 1, "price": 100000},
+            {"product": "Mouse", "quantity": 10, "price": 500},
+            {"product": "Laptop", "quantity": 2, "price": 100000}
+        ]
+
+        expected = {
+            "product name": "Laptop",
+            "Highest revenue": 300000
+        }
+
+        self.assertEqual(
+            sales_analyzer.find_best_selling_product(products),
+            expected
+        )
+
+
+    def test_find_best_selling_by_quantity_aggregates_repeated_products(self):
+        products = [
+            {"product": "Laptop", "quantity": 2, "price": 100000},
+            {"product": "Mouse", "quantity": 10, "price": 500},
+            {"product": "Laptop", "quantity": 3, "price": 100000},
+            {"product": "Mouse", "quantity": 5, "price": 500}
+        ]
+
+        expected = {
+            "product": "Mouse",
+            "quantity": 15
+        }
+
+        self.assertEqual(
+            sales_analyzer.find_best_selling_by_quantity(products),
+            expected
+        )
+
+    def test_find_top_2_products_by_quantity_aggregates_repeated_products(self):
+        products = [
+            {"product": "Laptop", "quantity": 6, "price": 100000},
+            {"product": "Mouse", "quantity": 10, "price": 500},
+            {"product": "Laptop", "quantity": 6, "price": 100000},
+            {"product": "Keyboard", "quantity": 9, "price": 1500}
+        ]
+
+        expected = ["Laptop", "Mouse"]
+
+        self.assertEqual(
+            sales_analyzer.find_top_2_products_by_quantity(products),
+            expected
+        )
+
+    def test_generate_sales_report_counts_distinct_products(self):
+        products = [
+            {"product": "Laptop", "quantity": 2, "price": 100000},
+            {"product": "Mouse", "quantity": 10, "price": 500},
+            {"product": "Laptop", "quantity": 1, "price": 100000},
+            {"product": "Mouse", "quantity": 5, "price": 500},
+            {"product": "Keyboard", "quantity": 3, "price": 1500}
+        ]
+
+        report = sales_analyzer.generate_sales_report(products)
+
+        self.assertEqual(report["total_products"], 3)
+
+
 if __name__ == "__main__":
     unittest.main()
