@@ -285,14 +285,18 @@ def single_loop_calc(products):
     }
 
 
-def sort_products_by_revenue(products):
+def sort_products_by_revenue(products, ascending=False):
     aggregated_products = aggregate_product_sales(products)
 
     sales = []
     for row in aggregated_products:
         sales.append((row["product"], row["revenue"]))
 
-    return sorted(sales, key=lambda item: item[1], reverse=True)
+    return sorted(
+        sales,
+        key=lambda item: item[1],
+        reverse=not ascending
+    )
 
 def aggregate_product_sales(products):
     product_summary = {}
@@ -336,16 +340,19 @@ def find_top_2_products_by_quantity(products):
 def find_top_3_products(products):
     return sort_products_by_revenue(products)[:3]
 
-
 def find_top_products(products, n):
     return sort_products_by_revenue(products)[:n]
 
+def find_bottom_products(products, n):
+    return sort_products_by_revenue(
+        products,
+        ascending=True
+    )[:n]
 
 def rank_products(products):
     sorted_products = sort_products_by_revenue(products)
     return [(rank, product, revenue)
             for rank, (product, revenue) in enumerate(sorted_products, start=1)]
-
 
 def print_rankings(products):
     print("========== PRODUCT RANKING ==========")

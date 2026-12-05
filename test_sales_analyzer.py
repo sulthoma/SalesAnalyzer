@@ -614,6 +614,72 @@ class TestSalesAnalyzer(unittest.TestCase):
 
         self.assertEqual(report["total_products"], 3)
 
+    def test_sort_products_by_revenue_ascending(self):
+        products = [
+            {"product": "Laptop", "quantity": 2, "price": 100},
+            {"product": "Mouse", "quantity": 5, "price": 10},
+            {"product": "Keyboard", "quantity": 3, "price": 20}
+        ]
+
+        expected = [
+            ("Mouse", 50),
+            ("Keyboard", 60),
+            ("Laptop", 200)
+        ]
+
+        self.assertEqual(
+            sales_analyzer.sort_products_by_revenue(
+                products,
+                ascending=True
+            ),
+            expected
+        )
+
+    def test_find_bottom_products(self):
+        products = [
+            {"product": "Laptop", "quantity": 2, "price": 100},
+            {"product": "Mouse", "quantity": 5, "price": 10},
+            {"product": "Keyboard", "quantity": 3, "price": 20},
+            {"product": "Monitor", "quantity": 1, "price": 150}
+        ]
+
+        expected = [
+            ("Mouse", 50),
+            ("Keyboard", 60)
+        ]
+
+        self.assertEqual(
+            sales_analyzer.find_bottom_products(products, 2),
+            expected
+        )
+
+
+    def test_find_bottom_products_aggregates_repeated_products(self):
+        products = [
+            {"product": "Laptop", "quantity": 1, "price": 100},
+            {"product": "Mouse", "quantity": 2, "price": 10},
+            {"product": "Laptop", "quantity": 1, "price": 100},
+            {"product": "Keyboard", "quantity": 2, "price": 20}
+        ]
+
+        expected = [
+            ("Mouse", 20),
+            ("Keyboard", 40)
+        ]
+
+        self.assertEqual(
+            sales_analyzer.find_bottom_products(products, 2),
+            expected
+        )
+
+
+    def test_find_bottom_products_empty(self):
+        self.assertEqual(
+            sales_analyzer.find_bottom_products([], 2),
+            []
+        )
+
+
 
 if __name__ == "__main__":
     unittest.main()
