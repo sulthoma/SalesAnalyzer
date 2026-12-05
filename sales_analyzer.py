@@ -67,6 +67,50 @@ def calculate_daily_revenue(sales):
 
     return daily_revenue
 
+def calculate_monthly_revenue(sales):
+    """Calculate monthly revenue, including months without transactions."""
+
+    monthly_revenue = {}
+
+    # 1. Calculate revenue for each month
+    for sale in sales:
+        month = sale["date"].strftime("%Y-%m")
+        revenue = sale["quantity"] * sale["price"]
+
+        monthly_revenue[month] = monthly_revenue.get(month, 0) + revenue
+
+    # 2. Handle empty input
+    if not monthly_revenue:
+        return {}
+
+    # 3. Identify the first and last months
+    first_month = min(monthly_revenue)
+    last_month = max(monthly_revenue)
+
+    current_month = datetime.strptime(first_month, "%Y-%m")
+    end_month = datetime.strptime(last_month, "%Y-%m")
+
+    # 4. Fill missing months
+    while current_month <= end_month:
+        month_key = current_month.strftime("%Y-%m")
+
+        monthly_revenue.setdefault(month_key, 0)
+
+        # Move to the next calendar month
+        if current_month.month == 12:
+            current_month = current_month.replace(
+                year=current_month.year + 1,
+                month=1
+            )
+        else:
+            current_month = current_month.replace(
+                month=current_month.month + 1
+            )
+
+    # 5. Return chronologically sorted results
+    return dict(sorted(monthly_revenue.items()))
+
+
 def find_best_sales_day(daily_revenue):
     """Return the date with the highest total revenue."""
     if not daily_revenue:
@@ -330,8 +374,60 @@ def export_sales_report(report, filename):
     with open(filename, "w", encoding="utf-8") as file:
         file.write(report_text)
 
+def calculate_monthly_growth(monthly_revenue):
+    """Calculate month-over-month revenue growth percentages."""
+    monthly_growth = {}
+    sorted_months = sorted(monthly_revenue)
+
+    for index, month in enumerate(sorted_months):
+        if index == 0:
+            monthly_growth[month] = None
+            continue
+
+        previous_month = sorted_months[index - 1]
+        previous_revenue = monthly_revenue[previous_month]
+        current_revenue = monthly_revenue[month]
+
+        if previous_revenue == 0:
+            monthly_growth[month] = None
+        else:
+            growth = (
+                (current_revenue - previous_revenue)
+                / previous_revenue
+            ) * 100
+
+            monthly_growth[month] = growth
+
+    return monthly_growth
 
 
+def find_best_sales_month(monthly_revenue):
+    """Find the month with the highest revenue."""
+    if not monthly_revenue:
+        return None
+
+    best_month = max(monthly_revenue, key=monthly_revenue.get)
+
+    return best_month
+
+def export_monthly_summary(monthly_revenue, filename):
+    """Export monthly revenue and growth percentages to a CSV file."""
+    monthly_growth = calculate_monthly_growth(monthly_revenue)
+
+    with open(filename, mode="w", newline="") as file:
+        writer = csv.writer(file)
+
+        writer.writerow(["month", "revenue", "growth_percentage"])
+
+        for month in sorted(monthly_revenue):
+            growth = monthly_growth[month]
+
+            if growth is not None:
+                growth = round(growth, 2)
+            else:
+                growth = ""
+
+            writer.writerow([month, monthly_revenue[month], growth])
 
 
 
@@ -358,8 +454,16 @@ def main():
         "--daily",
         nargs=2,
         metavar=("SALES_FILE", "SUMMARY_FILE"),
-        help="Analyze daily sales and export the summary"
+        help="Analyze daily sales and export the summary")
+
+    parser.add_argument(
+        "--monthly",
+        nargs=2,
+        metavar=("SALES_FILE", "SUMMARY_FILE"),
+        help="Analyze monthly sales and export the summary"
     )
+
+
 
     args = parser.parse_args()
 
@@ -386,6 +490,20 @@ def main():
             print(
                 f"Best sales day: {best_day} "
                 f"- Revenue: ₹{daily_revenue[best_day]}"
+            )
+    if args.monthly:
+        sales = read_sales(args.monthly[0])
+        monthly_revenue = calculate_monthly_revenue(sales)
+        best_month = find_best_sales_month(monthly_revenue)
+
+        export_monthly_summary(monthly_revenue, args.monthly[1])
+
+        if best_month is None:
+            print("No valid monthly sales data available.")
+        else:
+            print(
+                f"Best sales month: {best_month} "
+                f"- Revenue: ₹{monthly_revenue[best_month]}"
             )
 
 if __name__ == "__main__":

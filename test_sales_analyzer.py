@@ -324,5 +324,134 @@ class TestSalesAnalyzer(unittest.TestCase):
                 ]
             )
 
+
+
+    def test_main_with_monthly_analysis(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            products_file = os.path.join(temp_dir, "products.csv")
+            sales_file = os.path.join(temp_dir, "sales.csv")
+            summary_file = os.path.join(temp_dir, "monthly_summary.csv")
+
+            with open(products_file, "w") as file:
+                file.write("product,quantity,price\nLaptop,2,100000\n")
+
+            with open(sales_file, "w") as file:
+                file.write(
+                    "date,product,quantity,price\n"
+                    "2026-10-01,Laptop,2,100\n"
+                    "2026-11-01,Laptop,3,100\n"
+                    "2026-12-01,Laptop,2,100\n"
+                )
+
+            with patch("sys.argv", [
+                "sales_analyzer.py",
+                products_file,
+                "--monthly",
+                sales_file,
+                summary_file
+            ]):
+                sales_analyzer.main()
+
+            with open(summary_file, "r", newline="") as file:
+                rows = list(csv.DictReader(file))
+
+            self.assertEqual(
+                rows,
+                [
+                    {"month": "2026-10", "revenue": "200", "growth_percentage": ""},
+                    {"month": "2026-11", "revenue": "300", "growth_percentage": "50.0"},
+                    {"month": "2026-12", "revenue": "200", "growth_percentage": "-33.33"}
+                ]
+            )
+
+
+    def test_calculate_monthly_growth(self):
+        monthly_revenue = {
+            "2026-10": 312500,
+            "2026-11": 343500,
+            "2026-12": 362500
+        }
+
+        result = sales_analyzer.calculate_monthly_growth(monthly_revenue)
+
+        self.assertIsNone(result["2026-10"])
+        self.assertAlmostEqual(result["2026-11"], 9.92, places=2)
+        self.assertAlmostEqual(result["2026-12"], 5.53, places=2)
+
+    def test_find_best_sales_month(self):
+        monthly_revenue = {
+            "2026-10": 312500,
+            "2026-11": 343500,
+            "2026-12": 362500
+        }
+
+        result = sales_analyzer.find_best_sales_month(monthly_revenue)
+
+        self.assertEqual(result, "2026-12")
+
+    def test_find_best_sales_month_empty(self):
+        result = sales_analyzer.find_best_sales_month({})
+
+        self.assertIsNone(result)
+
+    def test_calculate_monthly_revenue(self):
+        sales = sales_analyzer.read_sales("sales.csv")
+
+        result = sales_analyzer.calculate_monthly_revenue(sales)
+
+        self.assertEqual(
+            result,
+            {
+                "2026-10": 312500,
+                "2026-11": 343500,
+                "2026-12": 362500
+            }
+        )
+
+    def test_export_monthly_summary(self):
+        monthly_revenue = {
+            "2026-10": 312500,
+            "2026-11": 343500,
+            "2026-12": 362500
+        }
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            filename = os.path.join(temp_dir, "monthly_summary.csv")
+
+            sales_analyzer.export_monthly_summary(monthly_revenue, filename)
+
+            with open(filename, newline="") as file:
+                rows = list(csv.reader(file))
+
+        self.assertEqual(rows[0], ["month", "revenue", "growth_percentage"])
+        self.assertEqual(rows[1], ["2026-10", "312500", ""])
+        self.assertEqual(rows[2][0:2], ["2026-11", "343500"])
+
+    def test_calculate_monthly_revenue_includes_missing_months(self):
+        sales = [
+        {
+            "date": datetime.strptime("2026-10-01", "%Y-%m-%d").date(),
+            "product": "Laptop",
+            "quantity": 1,
+            "price": 100000
+        },
+        {
+            "date": datetime.strptime("2026-12-01", "%Y-%m-%d").date(),
+            "product": "Laptop",
+            "quantity": 1,
+            "price": 50000
+        }
+    ]
+
+        result = sales_analyzer.calculate_monthly_revenue(sales)
+
+        self.assertEqual(
+        result,
+        {
+            "2026-10": 100000,
+            "2026-11": 0,
+            "2026-12": 50000
+        }
+    )
 if __name__ == "__main__":
     unittest.main()
