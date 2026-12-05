@@ -111,6 +111,48 @@ def calculate_monthly_revenue(sales):
     return dict(sorted(monthly_revenue.items()))
 
 
+def calculate_monthly_product_revenue(sales):
+    """Calculate revenue for each product in each month."""
+    monthly_product_revenue = {}
+
+    for sale in sales:
+        month = sale["date"].strftime("%Y-%m")
+        product = sale["product"]
+        revenue = sale["quantity"] * sale["price"]
+
+        if month not in monthly_product_revenue:
+            monthly_product_revenue[month] = {}
+
+        monthly_product_revenue[month][product] = (
+            monthly_product_revenue[month].get(product, 0) + revenue
+        )
+
+    if not monthly_product_revenue:
+        return {}
+
+    first_month = min(monthly_product_revenue)
+    last_month = max(monthly_product_revenue)
+
+    current_month = datetime.strptime(first_month, "%Y-%m")
+    end_month = datetime.strptime(last_month, "%Y-%m")
+
+    while current_month <= end_month:
+        month_key = current_month.strftime("%Y-%m")
+        monthly_product_revenue.setdefault(month_key, {})
+
+        if current_month.month == 12:
+            current_month = current_month.replace(
+                year=current_month.year + 1,
+                month=1
+            )
+        else:
+            current_month = current_month.replace(
+                month=current_month.month + 1
+            )
+
+    return dict(sorted(monthly_product_revenue.items()))
+
+
 def find_best_sales_day(daily_revenue):
     """Return the date with the highest total revenue."""
     if not daily_revenue:

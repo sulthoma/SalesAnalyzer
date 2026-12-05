@@ -450,6 +450,34 @@ class TestSalesAnalyzer(unittest.TestCase):
             }
         )
 
+
+    def test_calculate_monthly_product_revenue(self):
+        sales = sales_analyzer.read_sales("sales.csv")
+
+        result = sales_analyzer.calculate_monthly_product_revenue(sales)
+
+        expected = {
+            "2026-10": {
+                "Laptop": 300000,
+                "Mouse": 5000,
+                "Keyboard": 7500
+            },
+            "2026-11": {
+                "Laptop": 300000,
+                "Mouse": 7500,
+                "Keyboard": 12000,
+                "Monitor": 24000
+            },
+            "2026-12": {
+                "Laptop": 300000,
+                "Mouse": 11500,
+                "Keyboard": 3000,
+                "Monitor": 48000
+            }
+        }
+
+        self.assertEqual(result, expected)
+
     def test_export_monthly_summary(self):
         monthly_revenue = {
             "2026-10": 312500,
@@ -677,6 +705,68 @@ class TestSalesAnalyzer(unittest.TestCase):
         self.assertEqual(
             sales_analyzer.find_bottom_products([], 2),
             []
+        )
+
+
+    def test_calculate_monthly_product_revenue_empty(self):
+        self.assertEqual(
+            sales_analyzer.calculate_monthly_product_revenue([]),
+            {}
+        )
+
+
+    def test_calculate_monthly_product_revenue_repeated_product(self):
+        sales = [
+            {
+                "date": datetime.strptime("2026-10-01", "%Y-%m-%d").date(),
+                "product": "Laptop",
+                "quantity": 2,
+                "price": 100
+            },
+            {
+                "date": datetime.strptime("2026-10-15", "%Y-%m-%d").date(),
+                "product": "Laptop",
+                "quantity": 3,
+                "price": 100
+            }
+        ]
+
+        expected = {
+            "2026-10": {
+                "Laptop": 500
+            }
+        }
+
+        self.assertEqual(
+            sales_analyzer.calculate_monthly_product_revenue(sales),
+            expected
+        )
+
+    def test_calculate_monthly_product_revenue_includes_missing_months(self):
+        sales = [
+            {
+                "date": datetime.strptime("2026-10-01", "%Y-%m-%d").date(),
+                "product": "Laptop",
+                "quantity": 1,
+                "price": 100000
+            },
+            {
+                "date": datetime.strptime("2026-12-01", "%Y-%m-%d").date(),
+                "product": "Laptop",
+                "quantity": 1,
+                "price": 50000
+            }
+        ]
+
+        expected = {
+            "2026-10": {"Laptop": 100000},
+            "2026-11": {},
+            "2026-12": {"Laptop": 50000}
+        }
+
+        self.assertEqual(
+            sales_analyzer.calculate_monthly_product_revenue(sales),
+            expected
         )
 
 
