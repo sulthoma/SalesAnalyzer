@@ -27,6 +27,19 @@ It analyzes product sales, calculates revenue, ranks products, and provides dail
 - Compare product revenue and units sold.
 - Display monthly product leaders.
 - Review filtered sales transactions.
+## Dashboard Screenshots
+
+### Sales Performance Overview
+![SalesAnalyzer Dashboard](screenshots/dashboard-overview.png)
+
+### Product Revenue and Units Sold
+![Product Analysis](screenshots/product-analysis.png)
+
+### Monthly Product Leaders
+![Monthly Product Leaders](screenshots/monthly-leaders.png)
+
+### Sales Transactions
+![Sales Transactions](screenshots/sales-transactions.png)
 
 ## Technology Stack
 
@@ -38,14 +51,21 @@ It analyzes product sales, calculates revenue, ranks products, and provides dail
 
 ## Project Structure
 
-    SalesAnalyzer/
-    ├── app.py
-    ├── sales_analyzer.py
-    ├── products.csv
-    ├── sales.csv
-    ├── requirements.txt
-    ├── test_sales_analyzer.py
-    └── .gitignore
+
+SalesAnalyzer/
+├── app.py
+├── sales_analyzer.py
+├── products.csv
+├── sales.csv
+├── requirements.txt
+├── screenshots/
+│   ├── dashboard-overview.png
+│   ├── product-analysis.png
+│   ├── monthly-leaders.png
+│   └── sales-transactions.png
+├── test_sales_analyzer.py
+└── .gitignore
+
 
 ## Installation
 
@@ -53,7 +73,7 @@ It analyzes product sales, calculates revenue, ranks products, and provides dail
 
 Replace `<repository-url>` with your actual GitHub repository URL.
 
-    git clone <repository-url>
+    git clone https://github.com/sulthoma/SalesAnalyzer.git
     cd SalesAnalyzer
 
 ### 2. Create a virtual environment
