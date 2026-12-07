@@ -117,7 +117,7 @@ st.line_chart(
     x="Month",
     y="Revenue",
     x_label="Month",
-    y_label="Revenue (â‚¹)"
+    y_label="Revenue (₹)"
 )
 
 # Product Performance
@@ -140,7 +140,7 @@ st.bar_chart(
     y="revenue",
     horizontal=True,
     x_label="Product",
-    y_label="Revenue (â‚¹)"
+    y_label="Revenue (₹)"
 )
 
 # Units Sold by Product
@@ -181,7 +181,7 @@ for month, result in monthly_leaders.items():
             if result["products"]
             else "No sales"
         ),
-        "Revenue (â‚¹)": result["revenue"]
+        "Revenue (₹)": result["revenue"]
     })
 
 leaders_df = pd.DataFrame(leaders_data)
