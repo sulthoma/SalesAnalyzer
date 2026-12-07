@@ -15,7 +15,7 @@ from sales_analyzer import (
 # Page configuration
 st.set_page_config(
     page_title="SalesAnalyzer",
-    page_icon="ðŸ“Š",
+    page_icon="📊",
     layout="wide"
 )
 
@@ -77,7 +77,7 @@ else:
 
 
 # Dashboard heading
-st.title("ðŸ“Š SalesAnalyzer")
+st.title("📊 SalesAnalyzer")
 st.caption("Sales Performance Dashboard")
 
 # Calculate KPI values
@@ -91,7 +91,7 @@ best_seller = find_best_selling_product(filtered_sales)
 # Display KPI cards
 col1, col2, col3, col4 = st.columns(4)
 
-col1.metric("Total Revenue", f"â‚¹{total_revenue:,.0f}")
+col1.metric("Total Revenue", f"₹{total_revenue:,.0f}")
 col2.metric("Units Sold", f"{total_units:,}")
 col3.metric("Unique Products", total_products)
 col4.metric("Best-Selling Product", best_seller["product name"])
