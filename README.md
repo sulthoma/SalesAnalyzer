@@ -1,5 +1,9 @@
 # SalesAnalyzer
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://salesanalyzer-3dz2jrvtdqvsuqmzs7evtb.streamlit.app/)
+
+**Live Demo:** https://salesanalyzer-3dz2jrvtdqvsuqmzs7evtb.streamlit.app/
+
 A Python-based sales analysis project with a command-line interface (CLI) and an interactive Streamlit dashboard.
 
 It analyzes product sales, calculates revenue, ranks products, and provides daily and monthly sales summaries.
