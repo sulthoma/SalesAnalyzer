@@ -336,10 +336,10 @@ class TestSalesAnalyzer(unittest.TestCase):
             sales_file = os.path.join(temp_dir, "sales.csv")
             summary_file = os.path.join(temp_dir, "daily_summary.csv")
 
-            with open(products_file, "w") as file:
+            with open(products_file, "w", encoding="utf-8") as file:
                 file.write("product,quantity,price\nLaptop,2,100000\n")
 
-            with open(sales_file, "w") as file:
+            with open(sales_file, "w", encoding="utf-8") as file:
                 file.write(
                     "date,product,quantity,price\n"
                     "2026-12-01,Laptop,2,100000\n"
@@ -351,22 +351,20 @@ class TestSalesAnalyzer(unittest.TestCase):
                 products_file,
                 "--daily",
                 sales_file,
-                summary_file
+                summary_file,
             ]):
                 sales_analyzer.main()
 
-            with open(summary_file, "r", newline="") as file:
+            with open(summary_file, "r", newline="", encoding="utf-8") as file:
                 rows = list(csv.DictReader(file))
 
             self.assertEqual(
                 rows,
                 [
                     {"date": "2026-12-01", "revenue": "200000"},
-                    {"date": "2026-12-02", "revenue": "1500"}
-                ]
+                    {"date": "2026-12-02", "revenue": "1500"},
+                ],
             )
-
-
 
     def test_main_with_monthly_analysis(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -374,10 +372,10 @@ class TestSalesAnalyzer(unittest.TestCase):
             sales_file = os.path.join(temp_dir, "sales.csv")
             summary_file = os.path.join(temp_dir, "monthly_summary.csv")
 
-            with open(products_file, "w") as file:
+            with open(products_file, "w", encoding="utf-8") as file:
                 file.write("product,quantity,price\nLaptop,2,100000\n")
 
-            with open(sales_file, "w") as file:
+            with open(sales_file, "w", encoding="utf-8") as file:
                 file.write(
                     "date,product,quantity,price\n"
                     "2026-10-01,Laptop,2,100\n"
@@ -390,11 +388,12 @@ class TestSalesAnalyzer(unittest.TestCase):
                 products_file,
                 "--monthly",
                 sales_file,
-                summary_file
+                summary_file,
             ]):
-                sales_analyzer.main()
+                with patch("builtins.print") as mock_print:
+                    sales_analyzer.main()
 
-            with open(summary_file, "r", newline="") as file:
+            with open(summary_file, "r", newline="", encoding="utf-8") as file:
                 rows = list(csv.DictReader(file))
 
             self.assertEqual(
@@ -402,10 +401,20 @@ class TestSalesAnalyzer(unittest.TestCase):
                 [
                     {"month": "2026-10", "revenue": "200", "growth_percentage": ""},
                     {"month": "2026-11", "revenue": "300", "growth_percentage": "50.0"},
-                    {"month": "2026-12", "revenue": "200", "growth_percentage": "-33.33"}
-                ]
+                    {"month": "2026-12", "revenue": "200", "growth_percentage": "-33.33"},
+                ],
             )
 
+            printed_output = "\n".join(
+                str(call.args[0])
+                for call in mock_print.call_args_list
+                if call.args
+            )
+
+            self.assertIn("MONTHLY PRODUCT LEADERS", printed_output)
+            self.assertIn("2026-10: Laptop - ₹200", printed_output)
+            self.assertIn("2026-11: Laptop - ₹300", printed_output)
+            self.assertIn("2026-12: Laptop - ₹200", printed_output)
 
     def test_calculate_monthly_growth(self):
         monthly_revenue = {
@@ -769,7 +778,89 @@ class TestSalesAnalyzer(unittest.TestCase):
             expected
         )
 
+    def test_find_top_product_by_month(self):
+        monthly_product_revenue = {
+        "2026-10": {
+            "Laptop": 300000,
+            "Mouse": 5000,
+            "Keyboard": 7500
+        },
+        "2026-11": {
+            "Laptop": 300000,
+            "Mouse": 7500,
+            "Keyboard": 12000,
+            "Monitor": 24000
+        }
+    }
 
+        expected = {
+        "2026-10": {
+            "products": ["Laptop"],
+            "revenue": 300000
+        },
+        "2026-11": {
+            "products": ["Laptop"],
+            "revenue": 300000
+        }
+    }
+
+        result = sales_analyzer.find_top_product_by_month(
+        monthly_product_revenue
+    )
+
+        self.assertEqual(result, expected)
+
+    def test_find_top_product_by_month_handles_ties(self):
+        monthly_product_revenue = {
+        "2026-10": {
+            "Laptop": 300000,
+            "Monitor": 300000,
+            "Mouse": 5000
+        }
+    }
+
+        expected = {
+        "2026-10": {
+            "products": ["Laptop", "Monitor"],
+            "revenue": 300000
+        }
+    }
+
+        result = sales_analyzer.find_top_product_by_month(
+        monthly_product_revenue
+    )
+
+        self.assertEqual(result, expected)
+
+    def test_find_top_product_by_month_empty_month(self):
+        monthly_product_revenue = {
+            "2026-10": {},
+            "2026-11": {
+                "Laptop": 300000
+            }
+        }
+
+        expected = {
+            "2026-10": {
+                "products": [],
+                "revenue": None
+            },
+            "2026-11": {
+                "products": ["Laptop"],
+                "revenue": 300000
+            }
+        }
+
+        result = sales_analyzer.find_top_product_by_month(
+            monthly_product_revenue
+        )
+
+        self.assertEqual(result, expected)
+
+    def test_find_top_product_by_month_empty_input(self):
+        result = sales_analyzer.find_top_product_by_month({})
+
+        self.assertEqual(result, {})
 
 if __name__ == "__main__":
     unittest.main()

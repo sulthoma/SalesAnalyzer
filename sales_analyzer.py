@@ -152,6 +152,33 @@ def calculate_monthly_product_revenue(sales):
 
     return dict(sorted(monthly_product_revenue.items()))
 
+def find_top_product_by_month(monthly_product_revenue):
+    """Find the highest-revenue product(s) for each month."""
+    monthly_top_products = {}
+
+    for month, products in monthly_product_revenue.items():
+        if not products:
+            monthly_top_products[month] = {
+                "products": [],
+                "revenue": None
+            }
+            continue
+
+        highest_revenue = max(products.values())
+
+        top_products = [
+            product
+            for product, revenue in products.items()
+            if revenue == highest_revenue
+        ]
+
+        monthly_top_products[month] = {
+            "products": top_products,
+            "revenue": highest_revenue
+        }
+
+    return monthly_top_products
+
 
 def find_best_sales_day(daily_revenue):
     """Return the date with the highest total revenue."""
@@ -596,6 +623,16 @@ def main():
                 f"Best sales month: {best_month} "
                 f"- Revenue: ₹{monthly_revenue[best_month]}"
             )
+
+        monthly_product_revenue = calculate_monthly_product_revenue(sales)
+        monthly_top_products = find_top_product_by_month(monthly_product_revenue)
+        print("\nMONTHLY PRODUCT LEADERS")
+        for month, result in monthly_top_products.items():
+            if result["products"]:
+                product_names = ", ".join(result["products"])
+                print(f"{month}: {product_names} - ₹{result['revenue']}")
+            else:
+                print(f"{month}: No sales")
 
 if __name__ == "__main__":
     main()
